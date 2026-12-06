@@ -206,9 +206,34 @@ td.num,th.num{text-align:right}
 .sc-row input{width:72px;min-height:34px;text-align:center;padding:4px 6px}
 .sc-fatal{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
 .sc-fatal label{display:flex;gap:7px;align-items:center;font-weight:600;color:#b91c1c;font-size:13px}
+.sc-fatal{background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:8px 12px;margin-top:10px}
 .sc-fatal input[type=checkbox]{width:auto;min-height:0}
 .sc-fatal input[type=text]{flex:1;min-width:180px}
 .table-wrap td.num{white-space:nowrap}
+.sc-sticky{position:sticky;top:0;z-index:3;margin:-14px -16px 8px;padding:10px 16px 0;background:#f8fafc;border-radius:12px 12px 0 0}
+.sc-sticky .sc-sum{box-shadow:0 2px 8px rgba(15,23,42,.08);margin:0 0 6px}
+.sc-sum .bar{flex:1;min-width:90px;height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+.sc-sum .bar i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#16a34a);border-radius:99px}
+.sc-grp{border:1px solid var(--tb);border-radius:10px;overflow:hidden;background:#fff;margin-top:10px}
+.sc-gh{background:var(--tb);color:var(--tc);padding:7px 12px;border-bottom:0;margin:0;font-size:13px}
+.sc-gh span{color:var(--tc);font-weight:700}
+.sc-gh span.full::after{content:' ✓'}
+.sc-row{padding:8px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.sc-l{font-size:13.5px;font-weight:500}
+.sc-l em{font-style:normal;color:var(--muted);font-size:12px;margin-left:6px;font-weight:400}
+.chs{display:flex;gap:5px;flex-wrap:wrap}
+.ch{min-width:36px;height:34px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;color:#475569;font-weight:600;cursor:pointer;padding:0 6px}
+.ch:hover{border-color:var(--tc);background:var(--tb)}
+.ch.on{color:#fff;border-color:transparent}
+.ch.on.g{background:#16a34a}.ch.on.a{background:#d97706}.ch.on.o{background:#ea580c}.ch.on.r{background:#dc2626}
+.sc-note{margin-top:12px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:10px;padding:10px 12px}
+.sc-note:empty{display:none}
+.sn-h{font-weight:700;font-size:13px;margin-bottom:6px}
+.sn-r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.sn-t{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-right:2px}
+.sn-t.bad{color:#b91c1c}.sn-t.good{color:#15803d}
+.sn-c{font-size:12.5px;padding:2px 9px;border-radius:99px;font-weight:500}
+.sn-c.g{background:#dcfce7;color:#15803d}.sn-c.a{background:#fef3c7;color:#b45309}.sn-c.o{background:#ffedd5;color:#c2410c}.sn-c.r{background:#fee2e2;color:#b91c1c}
 .sc-actions{display:flex;gap:8px;margin-top:8px}
 .grid2 .wide{grid-column:1/-1}
 .modal-foot{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
@@ -410,14 +435,6 @@ const SCORECARDS = {
     ['Resolution & process adherence', [['solution', 'Accurate solution / info', 6], ['submit', 'Process submission', 5]]],
     ['Closing', [['closing', 'End greeting + IVR transfer', 3]]],
     ['Customer handling & communication', [['tone', 'Tone & language', 6], ['hold', 'Hold', 3], ['gratitude', 'Gratitude', 4]]]
-  ] },
-  qa: { label: 'QA marking (60 marks)', rating: [57, 52, 47], groups: [
-    ['Call opening', [['greeting', 'Greeting', 2], ['intro', 'Introduction', 2], ['offer', 'Offer assistance', 2]]],
-    ['Understanding the query', [['listen', 'Active listening', 3], ['repeat', 'Repeat', 4], ['probing', 'Probing', 3]]],
-    ['Resolution', [['accurate', 'Accurate solution / info', 5], ['remarks', 'Remarks', 5]]],
-    ['Process adherence', [['sop', 'SOP', 5], ['submission', 'Process submission', 5]]],
-    ['Customer handling & communication', [['tone', 'Tone', 3], ['ident', 'Identification', 4], ['hold', 'Hold', 3], ['gratitude', 'Gratitude', 3], ['fluency', 'Fluency', 3], ['promise', 'Promise', 2]]],
-    ['Call closure', [['further', 'Ask for further help', 3], ['endgreet', 'End greeting', 3]]]
   ] }
 };
 const DEFAULT_CARD = 'ld';
@@ -572,11 +589,11 @@ const MODULES = {
       { k: 'Agent', label: 'Agent', type: 'agent', required: true, hint: 'Pick from the batch or type a name.' },
       { k: 'Number', label: 'Phone number', type: 'text', ph: '01XXXXXXXXX' },
       { k: 'SipId', label: 'SIP ID', type: 'text' },
-      { k: 'Duration', label: 'Duration (minutes)', type: 'number' },
+      { k: 'Duration', label: 'Call duration (seconds)', type: 'number', ph: 'e.g. 95' },
       { k: 'Disposition', label: 'Disposition (type or paste)', type: 'suggest', list: 'Disposition', wide: true },
       { k: 'Remarks', label: 'Remarks (type or paste)', type: 'textarea', wide: true }
     ],
-    cols: [{ k: 'CallDate', label: 'Call date' }, { k: 'ReviewDate', label: 'Review date' }, { k: 'CallType', label: 'Type', pill: true }, { k: 'Batch' }, { k: 'Agent' }, { k: 'Number', label: 'Phone' }, { k: 'SipId', label: 'SIP ID' }, { k: 'Duration', label: 'Min', num: true }, { k: 'Disposition' }, { k: 'Score', label: 'Score', num: true, get: scoreText }, { k: 'Rating', label: 'Rating', pill: true }, { k: 'Remarks' }, { k: 'Reviewer', label: 'Reviewed by' }]
+    cols: [{ k: 'CallDate', label: 'Call date' }, { k: 'ReviewDate', label: 'Review date' }, { k: 'CallType', label: 'Type', pill: true }, { k: 'Batch' }, { k: 'Agent' }, { k: 'Number', label: 'Phone' }, { k: 'SipId', label: 'SIP ID' }, { k: 'Duration', label: 'Sec', num: true }, { k: 'Disposition' }, { k: 'Score', label: 'Score', num: true, get: scoreText }, { k: 'Rating', label: 'Rating', pill: true }, { k: 'Remarks' }, { k: 'Reviewer', label: 'Reviewed by' }]
   },
   performance: {
     sheet: 'Performance', title: 'Performance', icon: 'performance', tone: 'green', addLabel: 'Add entry', dateKey: 'Date', repeat: true,
@@ -630,7 +647,7 @@ function demoDB() {
       mk({ Date: today(), Shift: 'Morning LD', Batch: 'Batch 55', Type: GROUP, Trainer: 'Shoaib', Agent: '', Topic: 'Soft skills', Duration: '60', Covered: 'Tone and empathy', Activities: '', Feedback: '' }, 23)
     ],
     Materials: [mk({ Title: 'Onboarding deck', Topic: 'Company process overview', Type: 'Slides', Link: 'https://example.com', Batch: '', Notes: '' }, 30)],
-    CallReviews: [mk({ CallDate: daysAgo(3), CallType: REC, Batch: 'Batch 55', Agent: 'Karim Ahmed', Duration: '6', Disposition: 'Billing inquiry', Remarks: 'Missed verification step.', Reviewer: 'Ismail', Scorecard: 'ld', Scores: JSON.stringify({ intro: 2, offer: 1, engage: 4, probe: 3, solution: 5, submit: 5, closing: 3, tone: 5, hold: 3, gratitude: 4 }), TotalMark: '35', MaxMark: '40', Fatal: 'NO', FatalReason: '', Rating: 'Needs Improvement' }, 40)],
+    CallReviews: [mk({ CallDate: daysAgo(3), CallType: REC, Batch: 'Batch 55', Agent: 'Karim Ahmed', Duration: '360', Disposition: 'Billing inquiry', Remarks: 'Missed verification step.', Reviewer: 'Ismail', Scorecard: 'ld', Scores: JSON.stringify({ intro: 2, offer: 1, engage: 4, probe: 3, solution: 5, submit: 5, closing: 3, tone: 5, hold: 3, gratitude: 4 }), TotalMark: '35', MaxMark: '40', Fatal: 'NO', FatalReason: '', Rating: 'Needs Improvement' }, 40)],
     Performance: [mk({ Date: daysAgo(1), Batch: 'Batch 55', Agent: 'Rahim Uddin', Category: 'Best performer', Reason: 'Strong call control', TrainingPlan: '', Status: 'Planned' }, 50)],
     Handover: [],
     Settings: []
@@ -843,63 +860,91 @@ const canEdit = () => state.canEdit != null ? !!state.canEdit : opts('Trainer').
 // Only the person who created an entry may change or delete it.
 const isMine = rec => canEdit() && !!rec && String(rec.CreatedBy || '').trim().toLowerCase() === String(state.name || '').trim().toLowerCase() && !!state.name;
 
+const SC_TONES = ['blue', 'violet', 'teal', 'amber', 'indigo', 'green'];
+const sc = { vals: {}, ro: false, inserted: '' };
+const chipTone = (v, mx) => v === mx ? 'g' : v === 0 ? 'r' : v / mx >= 0.5 ? 'a' : 'o';
 function scoreHTML(rec, ro) {
-  const cur = rec && SCORECARDS[rec.Scorecard] ? rec.Scorecard : DEFAULT_CARD;
-  const sc = parseScores(rec && rec.Scores);
   const fatal = !!rec && String(rec.Fatal || '').toUpperCase() === 'YES';
-  return '<div class="field wide" data-f="Scorecard"><label>Marks for each parameter</label><div class="sc" id="scBox" data-init="' + esc(JSON.stringify(sc)) + '">' +
-    '<div class="sc-top"><div class="field"><label for="f_Scorecard">Marking sheet</label><select id="f_Scorecard">' + Object.keys(SCORECARDS).map(k => '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + esc(SCORECARDS[k].label) + '</option>').join('') + '</select></div>' +
-    (ro ? '' : '<div class="sc-actions"><button type="button" class="btn soft small" id="scFull">Full marks</button><button type="button" class="btn ghost small" id="scClear">Clear</button></div>') + '</div>' +
-    '<div class="sc-sum sc-live"></div><div id="scParams"></div>' +
-    '<div class="sc-fatal"><label><input type="checkbox" id="f_Fatal"' + (fatal ? ' checked' : '') + '> Fatal error</label><input type="text" id="f_FatalReason" placeholder="Fatal reason (optional)" value="' + esc(rec && rec.FatalReason || '') + '"></div>' +
-    '<div class="sc-sum sc-live" style="margin-bottom:0"></div></div><div class="hint">Leave every box empty if you only want to log remarks. A fatal error makes the total 0.</div></div>';
+  sc.vals = rec && rec.Scorecard === 'ld' ? parseScores(rec.Scores) : {}; sc.ro = !!ro; sc.inserted = '';
+  return '<div class="field wide" data-f="Scorecard"><label>Marks for each parameter</label><div class="sc" id="scBox"><input type="hidden" id="f_Scorecard" value="ld">' +
+    '<div class="sc-sticky"><div class="sc-sum sc-live"></div></div>' +
+    (ro ? '' : '<div class="sc-actions"><button type="button" class="btn soft small" id="scFull">Give full marks to all</button><button type="button" class="btn ghost small" id="scClear">Clear all</button><span class="hint" style="margin:0">Tap a number for each parameter.</span></div>') +
+    '<div id="scParams"></div>' +
+    '<div class="sc-fatal"><label><input type="checkbox" id="f_Fatal"' + (fatal ? ' checked' : '') + '> Fatal error (total becomes 0)</label><input type="text" id="f_FatalReason" placeholder="Fatal reason (optional)" value="' + esc(rec && rec.FatalReason || '') + '"></div>' +
+    '<div class="sc-note" id="scNote"></div></div><div class="hint">Leave every parameter empty if you only want to log remarks.</div></div>';
 }
-function scoreDraw(vals) {
-  const id = $('#f_Scorecard').value, c = SCORECARDS[id];
+function scoreDraw() {
+  const c = SCORECARDS.ld;
   $('#scParams').innerHTML = c.groups.map((g, gi) =>
-    '<div class="sc-grp"><div class="sc-gh">' + esc(g[0]) + '<span data-gsub="' + gi + '"></span></div>' +
-    g[1].map(p => '<div class="sc-row"><label for="sc_' + p[0] + '">' + esc(p[1]) + '<em>out of ' + p[2] + '</em></label><input type="number" inputmode="numeric" id="sc_' + p[0] + '" data-p="' + p[0] + '" data-max="' + p[2] + '" min="0" max="' + p[2] + '" step="1" value="' + (vals && vals[p[0]] != null && vals[p[0]] !== '' ? esc(vals[p[0]]) : '') + '"></div>').join('') + '</div>').join('');
+    '<div class="sc-grp t-' + SC_TONES[gi % SC_TONES.length] + '"><div class="sc-gh"><b>' + esc(g[0]) + '</b><span data-gsub="' + gi + '"></span></div>' +
+    g[1].map(p => '<div class="sc-row"><div class="sc-l">' + esc(p[1]) + '<em>out of ' + p[2] + '</em></div><div class="chs" data-p="' + p[0] + '" data-max="' + p[2] + '">' +
+      Array.from({ length: p[2] + 1 }, (_, v) => '<button type="button" class="ch" data-v="' + v + '">' + v + '</button>').join('') + '</div></div>').join('') + '</div>').join('');
   scoreUpdate();
 }
 function scoreRead() {
-  const id = $('#f_Scorecard').value, vals = {}; let filled = 0, bad = '';
-  cardParams(id).forEach(p => {
-    const el = $('#sc_' + p[0]); const raw = el ? el.value.trim() : '';
-    if (raw === '') { vals[p[0]] = ''; return; }
-    const n = Number(raw); filled++;
-    if (isNaN(n) || n < 0 || n > p[2] || Math.floor(n) !== n) bad = bad || (p[1] + ' must be a whole number from 0 to ' + p[2]);
-    vals[p[0]] = n;
-  });
-  const params = cardParams(id), fatal = $('#f_Fatal').checked;
+  const params = cardParams('ld'); let filled = 0;
+  const vals = {};
+  params.forEach(p => { const v = sc.vals[p[0]]; if (v === '' || v == null) vals[p[0]] = ''; else { vals[p[0]] = Number(v); filled++; } });
+  const fatal = !!($('#f_Fatal') && $('#f_Fatal').checked);
   const total = fatal ? 0 : params.reduce((a, p) => a + (vals[p[0]] === '' ? 0 : vals[p[0]]), 0);
-  return { id: id, vals: vals, filled: filled, missing: params.length - filled, bad: bad, fatal: fatal, total: total, max: cardMax(id), params: params };
+  return { id: 'ld', vals: vals, filled: filled, missing: params.length - filled, bad: '', fatal: fatal, total: total, max: cardMax('ld'), params: params };
+}
+// A short plain-language summary of where marks were lost, used to write remarks quickly.
+function scoreSummary(r) {
+  const lost = [], full = [];
+  r.params.forEach(p => { const v = r.vals[p[0]]; if (v === '') return; if (v < p[2]) lost.push({ n: p[1], v: v, m: p[2] }); else full.push(p[1]); });
+  lost.sort((a, b) => (a.v / a.m) - (b.v / b.m));
+  return { lost: lost, full: full };
+}
+function scoreText2(r, sm) {
+  const L = [];
+  if (r.fatal) L.push('Fatal error' + ($('#f_FatalReason').value.trim() ? ': ' + $('#f_FatalReason').value.trim() : '') + '.');
+  if (sm.lost.length) L.push('Needs improvement: ' + sm.lost.map(x => x.n + ' (' + x.v + '/' + x.m + ')').join(', ') + '.');
+  if (sm.full.length) L.push('Done well: ' + sm.full.join(', ') + '.');
+  return L.join(' ');
 }
 function scoreUpdate() {
   if (!$('#scParams')) return;
-  const r = scoreRead(), c = SCORECARDS[r.id];
+  const r = scoreRead(), c = SCORECARDS.ld;
   c.groups.forEach((g, gi) => {
     const got = g[1].reduce((a, p) => a + (r.vals[p[0]] === '' ? 0 : r.vals[p[0]]), 0), mx = g[1].reduce((a, p) => a + p[2], 0);
-    const el = document.querySelector('[data-gsub="' + gi + '"]'); if (el) el.textContent = got + ' / ' + mx;
+    const el = document.querySelector('[data-gsub="' + gi + '"]'); if (el) { el.textContent = got + ' / ' + mx; el.className = got === mx ? 'full' : ''; }
   });
+  document.querySelectorAll('#scParams .chs').forEach(box => {
+    const v = r.vals[box.dataset.p], mx = Number(box.dataset.max);
+    box.querySelectorAll('.ch').forEach(b => { const on = v !== '' && Number(b.dataset.v) === v; b.className = 'ch' + (on ? ' on ' + chipTone(v, mx) : ''); });
+  });
+  const pc = Math.round(r.total / r.max * 100);
   const html = (r.filled || r.fatal)
-    ? '<span class="big">' + r.total + '<small> / ' + r.max + '</small></span><span class="pc">' + Math.round(r.total / r.max * 100) + '%</span>' + pill(ratingFor(r.id, r.total, r.fatal)) + (r.fatal ? '<span class="pill t-red">Fatal</span>' : '') + (r.missing && !r.fatal ? '<span class="pc">' + r.missing + ' parameter' + (r.missing === 1 ? '' : 's') + ' not marked</span>' : '')
-    : '<span class="pc">Total marks will show here as you fill the parameters.</span>';
+    ? '<span class="big">' + r.total + '<small> / ' + r.max + '</small></span><span class="bar"><i style="width:' + pc + '%"></i></span><span class="pc">' + pc + '%</span>' + pill(ratingFor('ld', r.total, r.fatal)) + (r.fatal ? '<span class="pill t-red">Fatal</span>' : '') + (r.missing && !r.fatal ? '<span class="pc">' + r.missing + ' not marked</span>' : '')
+    : '<span class="pc">Total marks will show here as you tap the parameters.</span>';
   document.querySelectorAll('.sc-live').forEach(e => { e.innerHTML = html; });
+  const note = $('#scNote');
+  if (!r.filled && !r.fatal) { note.innerHTML = ''; return; }
+  const sm = scoreSummary(r);
+  note.innerHTML = '<div class="sn-h">Quick summary for remarks</div>' +
+    (sm.lost.length ? '<div class="sn-r"><span class="sn-t bad">Lost marks</span>' + sm.lost.map(x => '<span class="sn-c ' + chipTone(x.v, x.m) + '">' + esc(x.n) + ' ' + x.v + '/' + x.m + '</span>').join('') + '</div>' : '') +
+    (sm.full.length ? '<div class="sn-r"><span class="sn-t good">Full marks</span>' + sm.full.map(n => '<span class="sn-c g">' + esc(n) + '</span>').join('') + '</div>' : '') +
+    (sc.ro ? '' : '<button type="button" class="btn small" id="scInsert">Add this summary to remarks</button>');
+  const ib = $('#scInsert'); if (ib) ib.onclick = () => {
+    const t = scoreText2(r, sm), ta = $('#f_Remarks'); let cur = ta.value;
+    if (sc.inserted && cur.indexOf(sc.inserted) > -1) cur = cur.replace(sc.inserted, '').trim();
+    ta.value = (cur ? cur + '\n' : '') + t; sc.inserted = t; ta.focus(); toast('Summary added to remarks', 'ok');
+  };
 }
 function scoreBind(ro) {
-  let init = {}; try { init = JSON.parse($('#scBox').dataset.init || '{}'); } catch (e) {}
-  scoreDraw(init);
-  $('#f_Scorecard').onchange = () => { const keep = scoreRead().vals; scoreDraw(keep); };
-  const box = $('#scBox');
-  box.addEventListener('input', e => {
-    const el = e.target;
-    if (el.dataset && el.dataset.p && el.value !== '') { const mx = Number(el.dataset.max); if (Number(el.value) > mx) el.value = mx; if (Number(el.value) < 0) el.value = 0; }
-    scoreUpdate();
+  scoreDraw();
+  $('#scBox').addEventListener('click', e => {
+    if (sc.ro) return;
+    const b = e.target.closest('.ch'); if (!b) return;
+    const box = b.closest('.chs'), k = box.dataset.p, v = Number(b.dataset.v);
+    sc.vals[k] = sc.vals[k] === v ? '' : v; scoreUpdate();
   });
-  box.addEventListener('change', scoreUpdate);
+  $('#f_Fatal').addEventListener('change', scoreUpdate);
+  $('#f_FatalReason').addEventListener('input', () => {});
   if (ro) return;
-  $('#scFull').onclick = () => { document.querySelectorAll('#scParams input').forEach(i => { i.value = i.dataset.max; }); scoreUpdate(); };
-  $('#scClear').onclick = () => { document.querySelectorAll('#scParams input').forEach(i => { i.value = ''; }); $('#f_Fatal').checked = false; $('#f_FatalReason').value = ''; scoreUpdate(); };
+  $('#scFull').onclick = () => { cardParams('ld').forEach(p => { sc.vals[p[0]] = p[2]; }); scoreUpdate(); };
+  $('#scClear').onclick = () => { sc.vals = {}; $('#f_Fatal').checked = false; $('#f_FatalReason').value = ''; sc.inserted = ''; scoreUpdate(); };
 }
 
 function openForm(key, id, prefill) {
@@ -971,7 +1016,7 @@ async function submitForm(key, id, again) {
     if (again) {
       toast('Saved. Ready for the next one.', 'ok');
       m.fields.forEach(fl => { if (!fl.sticky) { const el = $('#f_' + fl.k); if (el && el.tagName !== 'SELECT') el.value = ''; } });
-      if (m.score) { document.querySelectorAll('#scParams input').forEach(i => { i.value = ''; }); $('#f_Fatal').checked = false; $('#f_FatalReason').value = ''; scoreUpdate(); }
+      if (m.score) { sc.vals = {}; sc.inserted = ''; $('#f_Fatal').checked = false; $('#f_FatalReason').value = ''; scoreUpdate(); }
       btns.forEach(b => { b.disabled = false; }); $('#saveBtn').textContent = 'Save';
       const nf = m.fields.filter(f => !f.sticky).map(f => $('#f_' + f.k)).find(el => el && el.tagName === 'INPUT'); if (nf) nf.focus();
       route(true);
@@ -1058,7 +1103,7 @@ function viewTeam() {
     }).join('');
     const callItems = calls.sort((a, b) => String(b.CallDate).localeCompare(String(a.CallDate)));
     const callHtml = '<div class="sh">' + icon('calls', 15) + 'Call reviews<span class="n">' + callItems.length + '</span></div>' +
-      (callItems.length ? callItems.map(r => '<div class="entry t-teal" data-k="calls" data-id="' + esc(r.ID) + '"><div class="t"><b>' + esc(r.Agent) + '</b><span>' + esc(String(r.CallDate).slice(5)) + '</span></div><div class="m">' + esc([r.Batch, r.Disposition, r.Duration ? r.Duration + ' min' : '', scoreText(r)].filter(Boolean).join(' · ')) + '</div>' + pill(r.CallType) + '</div>').join('') : '<div class="none">No call reviews</div>');
+      (callItems.length ? callItems.map(r => '<div class="entry t-teal" data-k="calls" data-id="' + esc(r.ID) + '"><div class="t"><b>' + esc(r.Agent) + '</b><span>' + esc(String(r.CallDate).slice(5)) + '</span></div><div class="m">' + esc([r.Batch, r.Disposition, r.Duration ? r.Duration + ' sec' : '', scoreText(r)].filter(Boolean).join(' · ')) + '</div>' + pill(r.CallType) + '</div>').join('') : '<div class="none">No call reviews</div>');
     const tn = name ? tone(name) : 'slate';
     return '<div class="col t-' + tn + '"><div class="col-h"><span class="av">' + esc(name ? initials(name) : '?') + '</span><div><b>' + esc(name || 'Unassigned') + '</b><span>' + pl(sess.length, 'session') + ' · ' + pl(calls.length, 'call') + '</span></div></div><div class="col-b">' + sections + callHtml + '</div>' +
       (name ? '<div class="col-f"><button class="btn soft small" data-add="sessions" data-who="' + esc(name) + '">' + icon('plus', 15) + 'Session</button><button class="btn ghost small" data-add="calls" data-who="' + esc(name) + '">' + icon('plus', 15) + 'Call review</button></div>' : '') + '</div>';
@@ -1112,7 +1157,7 @@ function computeReport(ym) {
     return { id: id, label: SCORECARDS[id].label, n: rs.length, list: list };
   }).filter(Boolean);
   const count = (arr, k) => { const m = {}; arr.forEach(r => { const v = t(r[k]); if (v) m[v] = (m[v] || 0) + 1; }); return Object.keys(m).map(n => [n, m[n]]).sort((a, b) => b[1] - a[1]); };
-  return { ym, sess, grp, one, calls, live, rec, perf, hand, byBatch, byShift, byPerson, minutes: sum(sess, 'Duration'), callMinutes: sum(calls, 'Duration'), scored, avgPct, ratingCount, byAgent, paramAvg, topics: count(sess, 'Topic'), disp: count(calls, 'Disposition').slice(0, 8), perfCats: count(perf, 'Category') };
+  return { ym, sess, grp, one, calls, live, rec, perf, hand, byBatch, byShift, byPerson, minutes: sum(sess, 'Duration'), callMinutes: Math.round(sum(calls, 'Duration') / 60), scored, avgPct, ratingCount, byAgent, paramAvg, topics: count(sess, 'Topic'), disp: count(calls, 'Disposition').slice(0, 8), perfCats: count(perf, 'Category') };
 }
 
 function reportText(r) {
