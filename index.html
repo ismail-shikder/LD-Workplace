@@ -190,6 +190,26 @@ td.num,th.num{text-align:right}
 .m-h h3{font-size:19px}
 .m-h p{margin:1px 0 0;color:var(--muted);font-size:13px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.sc{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#f8fafc}
+.sc-top{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px}
+.sc-top .field{margin:0;flex:1;min-width:200px}
+.sc-sum{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0}
+.sc-sum .big{font-size:22px;font-weight:700;line-height:1}
+.sc-sum .big small{font-size:13px;font-weight:500;color:var(--muted)}
+.sc-sum .pc{color:var(--muted);font-size:13px}
+.sc-grp{margin-top:12px}
+.sc-gh{display:flex;justify-content:space-between;font-weight:600;font-size:12.5px;color:#334155;padding:5px 0;border-bottom:1px solid var(--line);margin-bottom:4px}
+.sc-gh span{font-weight:500;color:var(--muted)}
+.sc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0}
+.sc-row label{font-size:13px;color:var(--ink)}
+.sc-row label em{font-style:normal;color:var(--muted);font-size:12px;margin-left:4px}
+.sc-row input{width:72px;min-height:34px;text-align:center;padding:4px 6px}
+.sc-fatal{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.sc-fatal label{display:flex;gap:7px;align-items:center;font-weight:600;color:#b91c1c;font-size:13px}
+.sc-fatal input[type=checkbox]{width:auto;min-height:0}
+.sc-fatal input[type=text]{flex:1;min-width:180px}
+.table-wrap td.num{white-space:nowrap}
+.sc-actions{display:flex;gap:8px;margin-top:8px}
 .grid2 .wide{grid-column:1/-1}
 .modal-foot{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:11px 20px;border-radius:10px;font-size:13.5px;z-index:30;box-shadow:0 8px 24px rgba(15,23,42,.3)}
@@ -381,6 +401,38 @@ const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => 
 const SHEETS = ['Batches', 'Agents', 'Sessions', 'Materials', 'CallReviews', 'Performance', 'Handover', 'Settings'];
 const GROUP = 'Group session', ONE = '1-to-1 session', LIVE = 'Live call', REC = 'Recorded call';
 
+// Marking sheets copied from the QA Google Sheet. Each group has parameters [key, label, maxMark].
+// rating = lowest total for [Excellent, Meets Expectations, Needs Improvement]; anything lower is Unsatisfactory. A fatal error makes the total 0.
+const SCORECARDS = {
+  ld: { label: 'LD team marking (40 marks)', rating: [38, 36, 31], groups: [
+    ['Call opening', [['intro', 'Intro', 2], ['offer', 'Offer assistance', 1]]],
+    ['Understanding the query', [['engage', 'Call engagement', 5], ['probe', 'Probing or identification', 5]]],
+    ['Resolution & process adherence', [['solution', 'Accurate solution / info', 6], ['submit', 'Process submission', 5]]],
+    ['Closing', [['closing', 'End greeting + IVR transfer', 3]]],
+    ['Customer handling & communication', [['tone', 'Tone & language', 6], ['hold', 'Hold', 3], ['gratitude', 'Gratitude', 4]]]
+  ] },
+  qa: { label: 'QA marking (60 marks)', rating: [57, 52, 47], groups: [
+    ['Call opening', [['greeting', 'Greeting', 2], ['intro', 'Introduction', 2], ['offer', 'Offer assistance', 2]]],
+    ['Understanding the query', [['listen', 'Active listening', 3], ['repeat', 'Repeat', 4], ['probing', 'Probing', 3]]],
+    ['Resolution', [['accurate', 'Accurate solution / info', 5], ['remarks', 'Remarks', 5]]],
+    ['Process adherence', [['sop', 'SOP', 5], ['submission', 'Process submission', 5]]],
+    ['Customer handling & communication', [['tone', 'Tone', 3], ['ident', 'Identification', 4], ['hold', 'Hold', 3], ['gratitude', 'Gratitude', 3], ['fluency', 'Fluency', 3], ['promise', 'Promise', 2]]],
+    ['Call closure', [['further', 'Ask for further help', 3], ['endgreet', 'End greeting', 3]]]
+  ] }
+};
+const DEFAULT_CARD = 'ld';
+const cardParams = id => { const c = SCORECARDS[id]; return c ? [].concat.apply([], c.groups.map(g => g[1])) : []; };
+const cardMax = id => cardParams(id).reduce((a, p) => a + p[2], 0);
+function parseScores(v) { try { const o = JSON.parse(v || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+function ratingFor(id, total, fatal) {
+  const c = SCORECARDS[id]; if (!c) return '';
+  if (fatal) return 'Unsatisfactory';
+  return total >= c.rating[0] ? 'Excellent' : total >= c.rating[1] ? 'Meets Expectations' : total >= c.rating[2] ? 'Needs Improvement' : 'Unsatisfactory';
+}
+const isScored = r => !!(r && SCORECARDS[r.Scorecard] && String(r.MaxMark || '') !== '');
+const scoreText = r => isScored(r) ? r.TotalMark + ' / ' + r.MaxMark : '';
+const scorePct = r => { const m = num(r.MaxMark); return m ? num(r.TotalMark) / m * 100 : 0; };
+
 const ICONS = {
   dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
   team: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c3 .2 5 1.8 5 4.5"/>',
@@ -407,7 +459,7 @@ const ICONS = {
 const icon = (n, s) => '<svg class="ico" width="' + (s || 18) + '" height="' + (s || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[n] + '</svg>';
 
 const TONES = ['blue', 'violet', 'green', 'amber', 'red', 'teal', 'indigo', 'orange', 'pink', 'slate'];
-const FIXED = { 'Good': 'green', 'Bad': 'red', 'No response': 'slate', 'No need': 'slate', '1': 'violet', '2': 'blue', '3': 'teal', 'Morning': 'amber', 'Evening': 'indigo', 'Night': 'slate', 'Group session': 'blue', '1-to-1 session': 'violet', 'Live call': 'red', 'Recorded call': 'teal', 'Morning LD': 'amber', 'Evening LD': 'indigo', 'Best performer': 'green', 'Weak agent': 'orange', 'Under performer': 'red', 'Upcoming': 'slate', 'Ongoing': 'blue', 'Completed': 'green', 'Handed over': 'green', 'In training': 'blue', 'Left': 'slate', 'Planned': 'slate', 'In progress': 'amber', 'Done': 'green', 'Document': 'blue', 'Slides': 'orange', 'Video': 'red', 'Sheet': 'green', 'Other': 'slate', 'Morning': 'amber', 'Evening': 'indigo', 'Night': 'violet' };
+const FIXED = { 'Good': 'green', 'Bad': 'red', 'No response': 'slate', 'No need': 'slate', '1': 'violet', '2': 'blue', '3': 'teal', 'Morning': 'amber', 'Evening': 'indigo', 'Night': 'slate', 'Group session': 'blue', '1-to-1 session': 'violet', 'Live call': 'red', 'Recorded call': 'teal', 'Morning LD': 'amber', 'Evening LD': 'indigo', 'Best performer': 'green', 'Weak agent': 'orange', 'Under performer': 'red', 'Upcoming': 'slate', 'Ongoing': 'blue', 'Completed': 'green', 'Handed over': 'green', 'In training': 'blue', 'Left': 'slate', 'Planned': 'slate', 'Excellent': 'green', 'Meets Expectations': 'blue', 'Needs Improvement': 'amber', 'Unsatisfactory': 'red', 'In progress': 'amber', 'Done': 'green', 'Document': 'blue', 'Slides': 'orange', 'Video': 'red', 'Sheet': 'green', 'Other': 'slate', 'Morning': 'amber', 'Evening': 'indigo', 'Night': 'violet' };
 function tone(v) {
   if (FIXED[v]) return FIXED[v];
   let h = 0; String(v).split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; });
@@ -506,10 +558,11 @@ const MODULES = {
     cols: [{ k: 'Title' }, { k: 'Topic' }, { k: 'Type', pill: true }, { k: 'Link', link: true }, { k: 'Batch' }]
   },
   calls: {
-    sheet: 'CallReviews', title: 'Call review', icon: 'calls', tone: 'teal', addLabel: 'Add call review', dateKey: 'CallDate', repeat: true,
-    sub: 'Log the calls you listened to: type, date, length, disposition and your remarks.',
+    sheet: 'CallReviews', title: 'Call review', icon: 'calls', tone: 'teal', addLabel: 'Add call review', dateKey: 'CallDate', repeat: true, score: true, scoreBefore: 'Remarks',
+    extra: ['Scorecard', 'Scores', 'TotalMark', 'MaxMark', 'Fatal', 'FatalReason', 'Rating'],
+    sub: 'Log the calls you listened to: mark every parameter, see the total score, and add your remarks.',
     empty: ['No call reviews yet', 'Listen to a call in your other software, then log the remarks here.'],
-    chips: [{ k: 'CallType', label: 'Type', values: () => [LIVE, REC] }, { k: 'Reviewer', label: 'Reviewed by', values: () => opts('Trainer') }],
+    chips: [{ k: 'CallType', label: 'Type', values: () => [LIVE, REC] }, { k: 'Rating', label: 'Rating', values: () => ['Excellent', 'Meets Expectations', 'Needs Improvement', 'Unsatisfactory'] }, { k: 'Reviewer', label: 'Reviewed by', values: () => opts('Trainer') }],
     fields: [
       { k: 'CallDate', label: 'Call date', type: 'date', required: true, def: 'today', sticky: true },
       { k: 'ReviewDate', label: 'Review date', type: 'date', required: true, def: 'today', sticky: true },
@@ -523,7 +576,7 @@ const MODULES = {
       { k: 'Disposition', label: 'Disposition (type or paste)', type: 'suggest', list: 'Disposition', wide: true },
       { k: 'Remarks', label: 'Remarks (type or paste)', type: 'textarea', wide: true }
     ],
-    cols: [{ k: 'CallDate', label: 'Call date' }, { k: 'ReviewDate', label: 'Review date' }, { k: 'CallType', label: 'Type', pill: true }, { k: 'Batch' }, { k: 'Agent' }, { k: 'Number', label: 'Phone' }, { k: 'SipId', label: 'SIP ID' }, { k: 'Duration', label: 'Min', num: true }, { k: 'Disposition' }, { k: 'Remarks' }, { k: 'Reviewer', label: 'Reviewed by' }]
+    cols: [{ k: 'CallDate', label: 'Call date' }, { k: 'ReviewDate', label: 'Review date' }, { k: 'CallType', label: 'Type', pill: true }, { k: 'Batch' }, { k: 'Agent' }, { k: 'Number', label: 'Phone' }, { k: 'SipId', label: 'SIP ID' }, { k: 'Duration', label: 'Min', num: true }, { k: 'Disposition' }, { k: 'Score', label: 'Score', num: true, get: scoreText }, { k: 'Rating', label: 'Rating', pill: true }, { k: 'Remarks' }, { k: 'Reviewer', label: 'Reviewed by' }]
   },
   performance: {
     sheet: 'Performance', title: 'Performance', icon: 'performance', tone: 'green', addLabel: 'Add entry', dateKey: 'Date', repeat: true,
@@ -577,7 +630,7 @@ function demoDB() {
       mk({ Date: today(), Shift: 'Morning LD', Batch: 'Batch 55', Type: GROUP, Trainer: 'Shoaib', Agent: '', Topic: 'Soft skills', Duration: '60', Covered: 'Tone and empathy', Activities: '', Feedback: '' }, 23)
     ],
     Materials: [mk({ Title: 'Onboarding deck', Topic: 'Company process overview', Type: 'Slides', Link: 'https://example.com', Batch: '', Notes: '' }, 30)],
-    CallReviews: [mk({ CallDate: daysAgo(3), CallType: REC, Batch: 'Batch 55', Agent: 'Karim Ahmed', Duration: '6', Disposition: 'Billing inquiry', Remarks: 'Missed verification step.', Reviewer: 'Ismail' }, 40)],
+    CallReviews: [mk({ CallDate: daysAgo(3), CallType: REC, Batch: 'Batch 55', Agent: 'Karim Ahmed', Duration: '6', Disposition: 'Billing inquiry', Remarks: 'Missed verification step.', Reviewer: 'Ismail', Scorecard: 'ld', Scores: JSON.stringify({ intro: 2, offer: 1, engage: 4, probe: 3, solution: 5, submit: 5, closing: 3, tone: 5, hold: 3, gratitude: 4 }), TotalMark: '35', MaxMark: '40', Fatal: 'NO', FatalReason: '', Rating: 'Needs Improvement' }, 40)],
     Performance: [mk({ Date: daysAgo(1), Batch: 'Batch 55', Agent: 'Rahim Uddin', Category: 'Best performer', Reason: 'Strong call control', TrainingPlan: '', Status: 'Planned' }, 50)],
     Handover: [],
     Settings: []
@@ -722,7 +775,7 @@ function drawTable(key) {
   let h = '<table><thead><tr>' + m.cols.map(c => '<th class="' + (c.num ? 'num' : '') + '">' + esc(c.label || c.k) + '</th>').join('') + '</tr></thead><tbody>';
   rows.forEach(r => {
     h += '<tr class="click" data-id="' + esc(r.ID) + '">' + m.cols.map(c => {
-      const v = r[c.k] || '';
+      const v = c.get ? c.get(r) : (r[c.k] || '');
       if (c.pill) return '<td>' + pill(v) + '</td>';
       if (c.link) return '<td>' + (v ? '<a href="' + esc(v) + '" target="_blank" rel="noopener" class="lnk">Open link</a>' : '') + '</td>';
       return '<td class="' + (c.num ? 'num' : 'long') + '" title="' + esc(v) + '">' + esc(v) + '</td>';
@@ -737,7 +790,7 @@ function drawTable(key) {
 
 function exportCsv(key) {
   const m = MODULES[key], rows = filtered(key);
-  const keys = m.fields.map(f => f.k).concat(['CreatedBy', 'CreatedAt']);
+  const keys = m.fields.map(f => f.k).concat(m.extra || [], ['CreatedBy', 'CreatedAt']);
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const csv = '﻿' + [keys.map(q).join(',')].concat(rows.map(r => keys.map(k => q(r[k])).join(','))).join('\r\n');
   const a = document.createElement('a');
@@ -790,6 +843,65 @@ const canEdit = () => state.canEdit != null ? !!state.canEdit : opts('Trainer').
 // Only the person who created an entry may change or delete it.
 const isMine = rec => canEdit() && !!rec && String(rec.CreatedBy || '').trim().toLowerCase() === String(state.name || '').trim().toLowerCase() && !!state.name;
 
+function scoreHTML(rec, ro) {
+  const cur = rec && SCORECARDS[rec.Scorecard] ? rec.Scorecard : DEFAULT_CARD;
+  const sc = parseScores(rec && rec.Scores);
+  const fatal = !!rec && String(rec.Fatal || '').toUpperCase() === 'YES';
+  return '<div class="field wide" data-f="Scorecard"><label>Marks for each parameter</label><div class="sc" id="scBox" data-init="' + esc(JSON.stringify(sc)) + '">' +
+    '<div class="sc-top"><div class="field"><label for="f_Scorecard">Marking sheet</label><select id="f_Scorecard">' + Object.keys(SCORECARDS).map(k => '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + esc(SCORECARDS[k].label) + '</option>').join('') + '</select></div>' +
+    (ro ? '' : '<div class="sc-actions"><button type="button" class="btn soft small" id="scFull">Full marks</button><button type="button" class="btn ghost small" id="scClear">Clear</button></div>') + '</div>' +
+    '<div class="sc-sum sc-live"></div><div id="scParams"></div>' +
+    '<div class="sc-fatal"><label><input type="checkbox" id="f_Fatal"' + (fatal ? ' checked' : '') + '> Fatal error</label><input type="text" id="f_FatalReason" placeholder="Fatal reason (optional)" value="' + esc(rec && rec.FatalReason || '') + '"></div>' +
+    '<div class="sc-sum sc-live" style="margin-bottom:0"></div></div><div class="hint">Leave every box empty if you only want to log remarks. A fatal error makes the total 0.</div></div>';
+}
+function scoreDraw(vals) {
+  const id = $('#f_Scorecard').value, c = SCORECARDS[id];
+  $('#scParams').innerHTML = c.groups.map((g, gi) =>
+    '<div class="sc-grp"><div class="sc-gh">' + esc(g[0]) + '<span data-gsub="' + gi + '"></span></div>' +
+    g[1].map(p => '<div class="sc-row"><label for="sc_' + p[0] + '">' + esc(p[1]) + '<em>out of ' + p[2] + '</em></label><input type="number" inputmode="numeric" id="sc_' + p[0] + '" data-p="' + p[0] + '" data-max="' + p[2] + '" min="0" max="' + p[2] + '" step="1" value="' + (vals && vals[p[0]] != null && vals[p[0]] !== '' ? esc(vals[p[0]]) : '') + '"></div>').join('') + '</div>').join('');
+  scoreUpdate();
+}
+function scoreRead() {
+  const id = $('#f_Scorecard').value, vals = {}; let filled = 0, bad = '';
+  cardParams(id).forEach(p => {
+    const el = $('#sc_' + p[0]); const raw = el ? el.value.trim() : '';
+    if (raw === '') { vals[p[0]] = ''; return; }
+    const n = Number(raw); filled++;
+    if (isNaN(n) || n < 0 || n > p[2] || Math.floor(n) !== n) bad = bad || (p[1] + ' must be a whole number from 0 to ' + p[2]);
+    vals[p[0]] = n;
+  });
+  const params = cardParams(id), fatal = $('#f_Fatal').checked;
+  const total = fatal ? 0 : params.reduce((a, p) => a + (vals[p[0]] === '' ? 0 : vals[p[0]]), 0);
+  return { id: id, vals: vals, filled: filled, missing: params.length - filled, bad: bad, fatal: fatal, total: total, max: cardMax(id), params: params };
+}
+function scoreUpdate() {
+  if (!$('#scParams')) return;
+  const r = scoreRead(), c = SCORECARDS[r.id];
+  c.groups.forEach((g, gi) => {
+    const got = g[1].reduce((a, p) => a + (r.vals[p[0]] === '' ? 0 : r.vals[p[0]]), 0), mx = g[1].reduce((a, p) => a + p[2], 0);
+    const el = document.querySelector('[data-gsub="' + gi + '"]'); if (el) el.textContent = got + ' / ' + mx;
+  });
+  const html = (r.filled || r.fatal)
+    ? '<span class="big">' + r.total + '<small> / ' + r.max + '</small></span><span class="pc">' + Math.round(r.total / r.max * 100) + '%</span>' + pill(ratingFor(r.id, r.total, r.fatal)) + (r.fatal ? '<span class="pill t-red">Fatal</span>' : '') + (r.missing && !r.fatal ? '<span class="pc">' + r.missing + ' parameter' + (r.missing === 1 ? '' : 's') + ' not marked</span>' : '')
+    : '<span class="pc">Total marks will show here as you fill the parameters.</span>';
+  document.querySelectorAll('.sc-live').forEach(e => { e.innerHTML = html; });
+}
+function scoreBind(ro) {
+  let init = {}; try { init = JSON.parse($('#scBox').dataset.init || '{}'); } catch (e) {}
+  scoreDraw(init);
+  $('#f_Scorecard').onchange = () => { const keep = scoreRead().vals; scoreDraw(keep); };
+  const box = $('#scBox');
+  box.addEventListener('input', e => {
+    const el = e.target;
+    if (el.dataset && el.dataset.p && el.value !== '') { const mx = Number(el.dataset.max); if (Number(el.value) > mx) el.value = mx; if (Number(el.value) < 0) el.value = 0; }
+    scoreUpdate();
+  });
+  box.addEventListener('change', scoreUpdate);
+  if (ro) return;
+  $('#scFull').onclick = () => { document.querySelectorAll('#scParams input').forEach(i => { i.value = i.dataset.max; }); scoreUpdate(); };
+  $('#scClear').onclick = () => { document.querySelectorAll('#scParams input').forEach(i => { i.value = ''; }); $('#f_Fatal').checked = false; $('#f_FatalReason').value = ''; scoreUpdate(); };
+}
+
 function openForm(key, id, prefill) {
   if (!id && !canEdit()) return;
   const m = MODULES[key];
@@ -805,7 +917,7 @@ function openForm(key, id, prefill) {
     m.fields.filter(f => f.type === 'suggest').map(f => '<datalist id="dl_' + f.k + '">' + suggestFor(m, f).map(a => '<option value="' + esc(a) + '">').join('') + '</datalist>').join('');
   $('#overlay').innerHTML = '<form class="modal" id="form" novalidate>' +
     '<div class="m-h"><div class="ph-ico t-' + m.tone + '">' + icon(m.icon, 22) + '</div><div><h3>' + esc(ro ? 'View entry' : rec ? 'Edit entry' : m.addLabel) + '</h3><p>' + esc(ro ? (canEdit() ? 'Added by ' + (rec.CreatedBy || 'someone else') + '. Only the person who added an entry can change or delete it.' : 'You have view-only access. You can look at and search every entry, but not change it.') : rec ? 'Change anything and save. The row in Google Sheets updates too.' : 'Fields marked with a red star are required.') + '</p></div></div>' + dls +
-    '<div class="grid2">' + m.fields.map(fl => fieldHTML(m, fl, vals[fl.k])).join('') + '</div>' +
+    '<div class="grid2">' + m.fields.map(fl => (m.score && fl.k === m.scoreBefore ? scoreHTML(rec, ro) : '') + fieldHTML(m, fl, vals[fl.k])).join('') + '</div>' +
     '<div class="err" id="formErr"></div>' +
     '<div class="modal-foot">' + (ro ? '' : '<button class="btn" type="submit" id="saveBtn">Save</button>') +
     (!rec && m.repeat ? '<button class="btn soft" type="button" id="againBtn">Save and add another</button>' : '') +
@@ -814,6 +926,7 @@ function openForm(key, id, prefill) {
   $('#overlay').hidden = false;
   const bsel = $('#f_Batch');
   if (bsel && $('#dl_agent')) bsel.onchange = () => { $('#dl_agent').innerHTML = agentsFor(bsel.value).map(a => '<option value="' + esc(a) + '">').join(''); };
+  if (m.score) scoreBind(ro);
   $('#cancelBtn').onclick = closeForm;
   $('#form').onsubmit = e => { e.preventDefault(); if (!ro) submitForm(key, id, false); };
   if (ro) { document.querySelectorAll('#form input,#form select,#form textarea').forEach(el => { el.disabled = true; }); $('#cancelBtn').focus(); return; }
@@ -833,6 +946,15 @@ async function submitForm(key, id, again) {
     if (fl.required && !v && !err) { err = fl.label + ' is required'; badField = fl.k; }
   });
   if (!err) m.fields.filter(f => f.type === 'number').forEach(f => { if (!err && row[f.k] && isNaN(Number(row[f.k]))) { err = f.label + ' must be a number'; badField = f.k; } });
+  if (!err && m.score) {
+    const sr = scoreRead();
+    if (sr.bad) { err = sr.bad; badField = 'Scorecard'; }
+    else if (sr.filled && sr.missing && !sr.fatal) { err = 'Mark all ' + sr.params.length + ' parameters (' + sr.missing + ' left), or press Clear to log remarks only.'; badField = 'Scorecard'; }
+    else if (sr.filled || sr.fatal) {
+      row.Scorecard = sr.id; row.Scores = JSON.stringify(sr.vals); row.TotalMark = String(sr.total); row.MaxMark = String(sr.max);
+      row.Fatal = sr.fatal ? 'YES' : 'NO'; row.FatalReason = sr.fatal ? $('#f_FatalReason').value.trim() : ''; row.Rating = ratingFor(sr.id, sr.total, sr.fatal);
+    } else { row.Scorecard = ''; row.Scores = ''; row.TotalMark = ''; row.MaxMark = ''; row.Fatal = ''; row.FatalReason = ''; row.Rating = ''; }
+  }
   if (!err && m.validate) {
     err = m.validate(row);
     if (err) badField = /shift/i.test(err) ? 'Shift' : 'Agent';
@@ -849,6 +971,7 @@ async function submitForm(key, id, again) {
     if (again) {
       toast('Saved. Ready for the next one.', 'ok');
       m.fields.forEach(fl => { if (!fl.sticky) { const el = $('#f_' + fl.k); if (el && el.tagName !== 'SELECT') el.value = ''; } });
+      if (m.score) { document.querySelectorAll('#scParams input').forEach(i => { i.value = ''; }); $('#f_Fatal').checked = false; $('#f_FatalReason').value = ''; scoreUpdate(); }
       btns.forEach(b => { b.disabled = false; }); $('#saveBtn').textContent = 'Save';
       const nf = m.fields.filter(f => !f.sticky).map(f => $('#f_' + f.k)).find(el => el && el.tagName === 'INPUT'); if (nf) nf.focus();
       route(true);
@@ -895,7 +1018,7 @@ function viewDashboard() {
     return '<button class="qa t-' + tone(n) + '" data-go="team"><span class="av">' + esc(initials(n)) + '</span><span><b>' + esc(n) + '</b><span>' + pl(s, 'session') + ' · ' + pl(c, 'call') + ' this month</span></span></button>';
   }).join('');
   const feed = D.Sessions.map(r => ({ d: r.Date, c: r.CreatedAt, ic: 'sessions', tn: r.Type === GROUP ? 'blue' : 'violet', t: r.Topic || 'Session', m: [r.Type, r.Shift, r.Batch, r.Trainer].filter(Boolean).join(' · ') }))
-    .concat(D.CallReviews.map(r => ({ d: r.CallDate, c: r.CreatedAt, ic: 'calls', tn: 'teal', t: 'Call review: ' + (r.Agent || ''), m: [r.CallType, r.Batch, r.Reviewer, r.Disposition].filter(Boolean).join(' · ') })))
+    .concat(D.CallReviews.map(r => ({ d: r.CallDate, c: r.CreatedAt, ic: 'calls', tn: 'teal', t: 'Call review: ' + (r.Agent || ''), m: [r.CallType, r.Batch, r.Reviewer, r.Disposition, scoreText(r)].filter(Boolean).join(' · ') })))
     .sort((a, b) => String(b.d).localeCompare(String(a.d)) || String(b.c).localeCompare(String(a.c))).slice(0, 7);
   $('#view').innerHTML =
     '<div class="greet"><div><h1>' + hello + ', ' + esc(String(state.name).split(' ')[0]) + '</h1><p>' + esc(monthLabel(ym)) + ': ' + pl(sess.length, 'session') + ' logged and ' + pl(calls.length, 'call') + ' reviewed so far.</p></div><button class="btn" data-go="report">' + icon('report', 17) + 'Open monthly report</button></div>' +
@@ -935,7 +1058,7 @@ function viewTeam() {
     }).join('');
     const callItems = calls.sort((a, b) => String(b.CallDate).localeCompare(String(a.CallDate)));
     const callHtml = '<div class="sh">' + icon('calls', 15) + 'Call reviews<span class="n">' + callItems.length + '</span></div>' +
-      (callItems.length ? callItems.map(r => '<div class="entry t-teal" data-k="calls" data-id="' + esc(r.ID) + '"><div class="t"><b>' + esc(r.Agent) + '</b><span>' + esc(String(r.CallDate).slice(5)) + '</span></div><div class="m">' + esc([r.Batch, r.Disposition, r.Duration ? r.Duration + ' min' : ''].filter(Boolean).join(' · ')) + '</div>' + pill(r.CallType) + '</div>').join('') : '<div class="none">No call reviews</div>');
+      (callItems.length ? callItems.map(r => '<div class="entry t-teal" data-k="calls" data-id="' + esc(r.ID) + '"><div class="t"><b>' + esc(r.Agent) + '</b><span>' + esc(String(r.CallDate).slice(5)) + '</span></div><div class="m">' + esc([r.Batch, r.Disposition, r.Duration ? r.Duration + ' min' : '', scoreText(r)].filter(Boolean).join(' · ')) + '</div>' + pill(r.CallType) + '</div>').join('') : '<div class="none">No call reviews</div>');
     const tn = name ? tone(name) : 'slate';
     return '<div class="col t-' + tn + '"><div class="col-h"><span class="av">' + esc(name ? initials(name) : '?') + '</span><div><b>' + esc(name || 'Unassigned') + '</b><span>' + pl(sess.length, 'session') + ' · ' + pl(calls.length, 'call') + '</span></div></div><div class="col-b">' + sections + callHtml + '</div>' +
       (name ? '<div class="col-f"><button class="btn soft small" data-add="sessions" data-who="' + esc(name) + '">' + icon('plus', 15) + 'Session</button><button class="btn ghost small" data-add="calls" data-who="' + esc(name) + '">' + icon('plus', 15) + 'Call review</button></div>' : '') + '</div>';
@@ -974,10 +1097,22 @@ function computeReport(ym) {
   if (sess.some(r => !r.Trainer) || calls.some(r => !r.Reviewer)) people.push('');
   const byPerson = people.map(n => {
     const s = sess.filter(r => (r.Trainer || '') === n);
-    return { name: n || 'Unassigned', sessions: s.length, group: s.filter(r => r.Type === GROUP).length, one: s.filter(r => r.Type !== GROUP).length, calls: calls.filter(r => (r.Reviewer || '') === n).length };
+    const cs = calls.filter(r => (r.Reviewer || '') === n), sc = cs.filter(isScored);
+    return { name: n || 'Unassigned', sessions: s.length, group: s.filter(r => r.Type === GROUP).length, one: s.filter(r => r.Type !== GROUP).length, calls: cs.length, avg: sc.length ? Math.round(sc.reduce((a, r) => a + scorePct(r), 0) / sc.length) + '%' : '-' };
   });
+  const scored = calls.filter(isScored);
+  const avgPct = scored.length ? scored.reduce((a, r) => a + scorePct(r), 0) / scored.length : 0;
+  const ratingCount = ['Excellent', 'Meets Expectations', 'Needs Improvement', 'Unsatisfactory'].map(n => [n, scored.filter(r => r.Rating === n).length]);
+  const agentMap = {};
+  scored.forEach(r => { const k = (r.Agent || '') + '||' + (r.Batch || ''); (agentMap[k] = agentMap[k] || { agent: r.Agent || '', batch: r.Batch || '', n: 0, pct: 0, tot: 0, mx: 0, fatal: 0 }); const a = agentMap[k]; a.n++; a.pct += scorePct(r); a.tot += num(r.TotalMark); a.mx += num(r.MaxMark); if (String(r.Fatal).toUpperCase() === 'YES') a.fatal++; });
+  const byAgent = Object.keys(agentMap).map(k => agentMap[k]).sort((a, b) => (b.pct / b.n) - (a.pct / a.n));
+  const paramAvg = Object.keys(SCORECARDS).map(id => {
+    const rs = scored.filter(r => r.Scorecard === id); if (!rs.length) return null;
+    const list = cardParams(id).map(p => { const vals = rs.map(r => parseScores(r.Scores)[p[0]]).filter(v => v !== '' && v != null).map(Number); const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0; return [p[1], avg.toFixed(1), p[2], vals.length ? Math.round(avg / p[2] * 100) + '%' : '']; });
+    return { id: id, label: SCORECARDS[id].label, n: rs.length, list: list };
+  }).filter(Boolean);
   const count = (arr, k) => { const m = {}; arr.forEach(r => { const v = t(r[k]); if (v) m[v] = (m[v] || 0) + 1; }); return Object.keys(m).map(n => [n, m[n]]).sort((a, b) => b[1] - a[1]); };
-  return { ym, sess, grp, one, calls, live, rec, perf, hand, byBatch, byShift, byPerson, minutes: sum(sess, 'Duration'), callMinutes: sum(calls, 'Duration'), topics: count(sess, 'Topic'), disp: count(calls, 'Disposition').slice(0, 8), perfCats: count(perf, 'Category') };
+  return { ym, sess, grp, one, calls, live, rec, perf, hand, byBatch, byShift, byPerson, minutes: sum(sess, 'Duration'), callMinutes: sum(calls, 'Duration'), scored, avgPct, ratingCount, byAgent, paramAvg, topics: count(sess, 'Topic'), disp: count(calls, 'Disposition').slice(0, 8), perfCats: count(perf, 'Category') };
 }
 
 function reportText(r) {
@@ -986,8 +1121,9 @@ function reportText(r) {
   L.push('');
   L.push('Training sessions: ' + r.sess.length + ' (group ' + r.grp.length + ', 1-to-1 ' + r.one.length + '), ' + r.minutes + ' minutes in total');
   L.push('Calls reviewed: ' + r.calls.length + ' (live ' + r.live.length + ', recorded ' + r.rec.length + '), ' + r.callMinutes + ' minutes in total');
+  if (r.scored.length) { L.push('Scored calls: ' + r.scored.length + ', average score ' + Math.round(r.avgPct) + '% (' + r.ratingCount.map(x => x[0] + ' ' + x[1]).join(', ') + ')'); }
   if (r.byShift.length) { L.push(''); L.push('Group sessions by shift:'); r.byShift.forEach(s => L.push('- ' + s.shift + ': ' + s.n)); }
-  if (r.byPerson.length) { L.push(''); L.push('By team member:'); r.byPerson.forEach(p => L.push('- ' + p.name + ': ' + p.sessions + ' sessions (' + p.group + ' group, ' + p.one + ' 1-to-1), ' + p.calls + ' calls reviewed')); }
+  if (r.byPerson.length) { L.push(''); L.push('By team member:'); r.byPerson.forEach(p => L.push('- ' + p.name + ': ' + p.sessions + ' sessions (' + p.group + ' group, ' + p.one + ' 1-to-1), ' + p.calls + ' calls reviewed' + (p.avg !== '-' ? ', average score ' + p.avg : ''))); }
   if (r.byBatch.length) { L.push(''); L.push('By batch:'); r.byBatch.forEach(b => L.push('- ' + b.batch + ': ' + b.group + ' group, ' + b.one + ' 1-to-1, ' + b.calls + ' calls reviewed')); }
   if (r.topics.length) { L.push(''); L.push('Topics covered:'); r.topics.forEach(x => L.push('- ' + x[0] + ' (' + x[1] + ')')); }
   if (r.perfCats.length) { L.push(''); L.push('Performance entries:'); r.perfCats.forEach(x => L.push('- ' + x[0] + ': ' + x[1])); }
@@ -1003,10 +1139,12 @@ function viewReport() {
   $('#view').innerHTML =
     head('Monthly report', 'Numbers for ' + monthLabel(state.month) + ', ready to turn into slides.', 'report', 'indigo',
       '<input type="month" id="rm" value="' + esc(state.month) + '" style="width:auto" class="no-print"><button class="btn ghost no-print" id="copyBtn">' + icon('copy', 16) + 'Copy summary</button><button class="btn no-print" id="printBtn">' + icon('print', 16) + 'Print or save as PDF</button>') +
-    '<div class="cards">' + kpi('sessions', 'indigo', 'Training sessions', r.sess.length, r.minutes + ' minutes') + kpi('sun', 'amber', 'Group sessions', r.grp.length, '') + kpi('agents', 'violet', '1-to-1 sessions', r.one.length, '') + kpi('calls', 'teal', 'Calls reviewed', r.calls.length, r.live.length + ' live, ' + r.rec.length + ' recorded') + kpi('handover', 'green', 'Handovers to QA', r.hand.length, '') + '</div>' +
+    '<div class="cards">' + kpi('sessions', 'indigo', 'Training sessions', r.sess.length, r.minutes + ' minutes') + kpi('sun', 'amber', 'Group sessions', r.grp.length, '') + kpi('agents', 'violet', '1-to-1 sessions', r.one.length, '') + kpi('calls', 'teal', 'Calls reviewed', r.calls.length, r.live.length + ' live, ' + r.rec.length + ' recorded') + kpi('performance', 'green', 'Average call score', r.scored.length ? Math.round(r.avgPct) + '%' : '-', r.scored.length + ' scored call' + (r.scored.length === 1 ? '' : 's')) + kpi('handover', 'green', 'Handovers to QA', r.hand.length, '') + '</div>' +
     '<div class="two"><div><h2>Group sessions by shift</h2>' + (r.byShift.length ? tbl(['Shift', 'Sessions', 'Minutes'], r.byShift.map(s => [s.shift, s.n, s.minutes]), 1) : none) + '</div>' +
-    '<div><h2>By team member</h2>' + (r.byPerson.length ? tbl(['Name', 'Sessions', 'Group', '1-to-1', 'Calls reviewed'], r.byPerson.map(p => [p.name, p.sessions, p.group, p.one, p.calls]), 1) : none) + '</div></div>' +
+    '<div><h2>By team member</h2>' + (r.byPerson.length ? tbl(['Name', 'Sessions', 'Group', '1-to-1', 'Calls reviewed', 'Avg score'], r.byPerson.map(p => [p.name, p.sessions, p.group, p.one, p.calls, p.avg]), 1) : none) + '</div></div>' +
     '<h2>By batch</h2>' + (r.byBatch.length ? tbl(['Batch', 'Group sessions', '1-to-1 sessions', 'Minutes', 'Calls reviewed', 'Live', 'Recorded'], r.byBatch.map(b => [b.batch, b.group, b.one, b.minutes, b.calls, b.live, b.rec]), 1) : none) +
+    '<h2>Agent scores</h2>' + (r.byAgent.length ? tbl(['Agent', 'Batch', 'Calls scored', 'Total marks', 'Average', 'Fatal calls'], r.byAgent.map(a => [a.agent, a.batch, a.n, a.tot + ' / ' + a.mx, Math.round(a.pct / a.n) + '%', a.fatal]), 2) : none) +
+    r.paramAvg.map(pa => '<h2>Parameter averages: ' + esc(pa.label) + ' (' + pa.n + ' calls)</h2>' + tbl(['Parameter', 'Average', 'Out of', 'Percent'], pa.list, 1)).join('') +
     '<div class="two"><div><h2>Topics covered</h2>' + (r.topics.length ? tbl(['Topic', 'Sessions'], r.topics, 1) : none) + '</div>' +
     '<div><h2>Top call dispositions</h2>' + (r.disp.length ? tbl(['Disposition', 'Calls'], r.disp, 1) : none) + '</div></div>' +
     '<div class="two"><div><h2>Performance entries</h2>' + (r.perfCats.length ? tbl(['Category', 'Entries'], r.perfCats, 1) : none) + '</div>' +
